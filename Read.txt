@@ -118,5 +118,26 @@ VD-21
 dotnet new list 
 dotnet new gitignore
 dotnet new gitignore --force
+Vd-25
+Not Instal Meilisearch, langsung config
+config di docker-compose.yml
+
+ meilisearch:
+      image: getmeili/meilisearch:latest
+      environment: 
+        MEILI_MASTER_KEY: masterkey
+      ports:
+        - "7700:7700"
+      volumes:
+        - meilisearch_data:/meili_data
+volumes:
+  meilisearch_data:    
+VD-30
+docker compose down -v meilisearch
+docker compose up -d // data tidak ditimpa jika sudah ada
 
 
+  
+
+
+ 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using AuctionService.Data;
 
@@ -13,8 +14,19 @@ namespace AuctionService.Controllers;
 public class AuctionsController(AuctionDbContext context) : ControllerBase
 {
  [HttpGet]
- public async Task<ActionResult<List<AuctionDto>>> GetAuctions()
- {
+ public async Task<ActionResult<List<AuctionDto>>> GetAuctions(string? date)
+ { 
+     var query = context.Auctions.AsQueryable();
+     if(!string.IsNullOrEmpty(date))
+     {
+         if(!DateTime.TryParse(date, CultureInfo.InvariantCulture, 
+                DateTimeStyles.AdjustToUniversal
+                | DateTimeStyles.AssumeUniversal, out var parsedDate))
+         {
+             return BadRequest("Invalid Date");
+         }
+         query = query.Where(x => x.UpdatedAt > parsedDate);
+     }
   var auctions = await context.Auctions
                 // .Include(x => x.Item)
                 .OrderBy(x => x.Item.Make)
@@ -72,6 +84,7 @@ public async Task<ActionResult<AuctionDto>> CreateAuction(CreateAuctionDto creat
         }
 
         // TODO: Check seller is the name as the current user
+        auction.UpdatedAt = DateTime.UtcNow;
         updateAuctionDto.Adapt(auction.Item);
 
         await context.SaveChangesAsync();
