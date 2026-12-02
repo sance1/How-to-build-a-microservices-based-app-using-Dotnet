@@ -15,11 +15,27 @@ builder.Services.AddSingleton(sp =>
             config["Meilisearch:Url"],
             config["Meilisearch:ApiKey"]);
     });
-    builder.Services.AddHttpClient<AuctionSvcHttpClient>();
+    builder.Services.AddHttpClient<AuctionSvcHttpClient>()
+        .AddStandardResilienceHandler(options => 
+        {
+            options.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(3);
+            options.Retry.MaxRetryAttempts = 5;
+            options.Retry.Delay = TimeSpan.FromSeconds(10);
+            options.Retry.OnRetry = args =>
+            {
+                Console.WriteLine(
+                    $"Auction svc unavailable, Retry {args.AttemptNumber + 1}/5");
+                return default;
+                
+            };
+            
+        });
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 app.MapGet("/api/search", SearchEndPoints.GetSearchResult);
+app.MapGet("/api/search/{id}", SearchEndPoints.GetAuctionById);
+
 // app.MapGet("/api/search", async (MeilisearchClient client, string? searchTerm) =>
 //     {
 //         var query = new SearchQuery();
@@ -33,7 +49,8 @@ app.MapGet("/api/search", SearchEndPoints.GetSearchResult);
 //     });
 try
 {
-    await DbInitializer.InitDb(app);
+    //await DbInitializer.InitDb(app);
+    await DbInitializer.ConfigureIndex(app);
 }
 catch (Exception e)
 {
@@ -41,6 +58,17 @@ catch (Exception e)
     throw;
 }
 
+_ = Task.Run(async () => 
+    {
+       try
+       {
+           await DbInitializer.FetchMissingAuction(app);
+       }
+       catch(Exception e)
+       {
+           Console.WriteLine($"Failed to seed search: {e.Message}");
+       }
+    });
 app.Run();
 
 // var summaries = new[]

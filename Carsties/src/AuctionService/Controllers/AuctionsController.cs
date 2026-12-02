@@ -27,8 +27,9 @@ public class AuctionsController(AuctionDbContext context) : ControllerBase
          }
          query = query.Where(x => x.UpdatedAt > parsedDate);
      }
-  var auctions = await context.Auctions
+  //var auctions = await context.Auctions
                 // .Include(x => x.Item)
+                var auctions = await query
                 .OrderBy(x => x.Item.Make)
                 .ThenBy(x => x.Item.Model)
                 .ProjectToType<AuctionDto>()
