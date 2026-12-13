@@ -5,13 +5,19 @@ using AuctionService.Data;
 
 using AuctionService.DTOs;
 using AuctionService.Entities;
+using Contracts;
 using Mapster;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Wolverine;
+using Wolverine.EntityFrameworkCore;
+
 namespace AuctionService.Controllers;
 
 [ApiController]
 [Route("api/[controller]")] // http://localhost:70001/api/auctions GET, POST, PUT 
-public class AuctionsController(AuctionDbContext context) : ControllerBase
+//public class AuctionsController(AuctionDbContext context, IMessageBus bus) : ControllerBase
+public class AuctionsController(AuctionDbContext context, IDbContextOutbox<AuctionDbContext> outbox) : ControllerBase
 {
  [HttpGet]
  public async Task<ActionResult<List<AuctionDto>>> GetAuctions(string? date)
@@ -54,18 +60,26 @@ public async Task<ActionResult<AuctionDto>> GetAuction(string id)
     return auction;
 }
 
+[Authorize]
 [HttpPost]
 public async Task<ActionResult<AuctionDto>> CreateAuction(CreateAuctionDto createAuctionDto)
 {
     var auction = createAuctionDto.Adapt<Auction>();
     // TODO: add current user as seller 
-    auction.Seller = "TODO: seller";
+    //auction.Seller = "TODO: seller";
+    auction.Seller = User.Identity?.Name ?? throw new Exception("User has not been authoricated");
     context.Auctions.Add(auction);
-    await context.SaveChangesAsync();
-    return CreatedAtAction(nameof(GetAuction), new {id = auction.Id}, 
-        auction.Adapt<AuctionDto>());
+     
+    //await context.SaveChangesAsync();
+    var newAuction = auction.Adapt<AuctionDto>();
+    //await bus.PublishAsync(newAuction.Adapt<AuctionCreated>());
+    await outbox.PublishAsync(newAuction.Adapt<AuctionCreated>());
+    await outbox.SaveChangesAndFlushMessagesAsync();
+    
+    return CreatedAtAction(nameof(GetAuction), new {id = auction.Id},newAuction); 
+        //auction.Adapt<AuctionDto>());
 }
-
+    [Authorize]
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateAuction(string id, UpdateAuctionDto updateAuctionDto)
     {
@@ -85,13 +99,20 @@ public async Task<ActionResult<AuctionDto>> CreateAuction(CreateAuctionDto creat
         }
 
         // TODO: Check seller is the name as the current user
+        if(auction.Seller != User.Identity?.Name) return Forbid();
         auction.UpdatedAt = DateTime.UtcNow;
-        updateAuctionDto.Adapt(auction.Item);
-
-        await context.SaveChangesAsync();
+      
+        //await outbox.PublishAsync(auction.Adapt<AuctionUpdated>());
+        //await outbox.SaveChangesAndFlushMessagesAsync();
+        //await context.SaveChangesAsync();
+        var updatedAuction = updateAuctionDto.Adapt(auction.Item);
+        
+        await outbox.PublishAsync(updatedAuction.Adapt<AuctionUpdated>());
+        await outbox.SaveChangesAndFlushMessagesAsync();
+        
         return NoContent();
     }
-
+    [Authorize]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteAuction(string id)
     {
@@ -106,11 +127,21 @@ public async Task<ActionResult<AuctionDto>> CreateAuction(CreateAuctionDto creat
         {
             return BadRequest("Cannot delete auction that has bids");
         }
-
+        if(auction.Seller != User.Identity?.Name) return Forbid();
         //TODO: Check seller is the name as the current user
         context.Auctions.Remove(auction);
-        await context.SaveChangesAsync();
+        
+        await outbox.PublishAsync(auction.Adapt<AuctionDeleted>());
+        await outbox.SaveChangesAndFlushMessagesAsync();
+        //await context.SaveChangesAsync();
         return NoContent();
+    }
+    [Authorize]
+    [HttpPost("test")]
+    public ActionResult<string> AuthTest()
+    {
+        var name = User.Identity?.Name;
+        return Ok($"{name} has been authenticated");
     }
 
 }
