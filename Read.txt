@@ -149,3 +149,12 @@ add->razor page =>  Register/Index(New Razor Page)
 VD
 VD-59
 https://www.jwt.io/ cek token
+VD-64 Create Gateway 
+add-web-empty(buat di src sejajar dengan yang lain)
+Project name: GatewayService 
+Advanced Settrings :
+NoHttps ceklis
+VD-65
+add Nugate package - Yarp.ReverseProxy
+ketik di google yarp -> get started with yarp ini linkya
+https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/yarp/getting-started?view=aspnetcore-11.0
