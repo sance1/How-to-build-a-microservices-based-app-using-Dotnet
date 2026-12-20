@@ -158,3 +158,122 @@ VD-65
 add Nugate package - Yarp.ReverseProxy
 ketik di google yarp -> get started with yarp ini linkya
 https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/yarp/getting-started?view=aspnetcore-11.0
+VD-75 Dockerizing the Auction Service
+docker build -f src/AuctionService/Dockerfile -t testing123 .
+docker run testing123
+VD-76
+pertama kali cukup compose up -d image langsung terbuat.
+jika perlu image baru di container ikuti berikut 
+docker compose build auction-svc
+docker compose up -d
+VD-77
+docker compose build search-svc
+docker compose up -d 
+jika ada perubahan/salah ketik ini contoh lates ke latest
+1. ganti perubahan 2. docker compose up -d --build
+3. docker rmi sanceaenulyakin/auction-svc:lates sanceaenulyakin/search-svc:lates 
+//bisa remove langsung di dockernya 
+VD-78
+docker compose build identity-svc
+docker compose up -d
+atau
+docker compose build identity-svc && docker compose up -d
+atau(jika error : The token '&&' is not a valid statement separator in this version)
+docker compose build identity-svc; docker compose up -d
+atau
+docker compose up -d --build
+
+VD-79
+Step by step
+-Run
+-Attach to Remote Process
+docker compose build identity-svc => untuk perubahana kode
+docker compose up -d 
+jika perubahannya di yml maka pake = docker-compose.yml = docker compose up -d
+VD-80
+  gateway-svc:
+    image: sanceaenulyakin/gateway-svc:latest
+    build:
+      context: .
+      dockerfile: src/GatewayService/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Docker
+	  alasan docker karna mau pake appsettings.Docker.json
+setelah membuat file docker dan settingnya ketik
+docker compose build gateway-svc => untuk memperbaharui image karna settingan berubah 
+VD-81 
+Error = 
+System.UnauthorizedAccessException: Access to the path '/app/keys/is-signing-key-5304F13C00FF2CF181C77D7EC4034540.json' is denied.
+ ---> System.IO.IOException: Permission denied
+   --- End of inner exception stack trace ---
+   at Interop.ThrowExceptionForIoErrno(ErrorInfo errorInfo, String path, Boolean isDirError)
+
+cek di 
+https://docs.duendesoftware.com/identityserver/fundamentals/key-management/
+-Documentation - IdentityServer
+-Fundamental
+-key management/   
+cek
+-IdentityService
+-Keys
+atau ke
+dockernya
+-identity-svc	
+-klik kanan carsties-identity-show file 
+-app-keys
+cari IdentityService-dockerfile-dockerignore
+tambah ini
+**/keys
+
+cari 
+  identity-svc:
+    image: sanceaenulyakin/identity-svc:latest
+    build:
+tambahkan 
+    volumes:
+      - id_data:/app/keys
+jadi 
+  identity-svc:
+    image: sanceaenulyakin/identity-svc:latest
+    build:
+      context: .
+      dockerfile: src/IdentityService/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__DefaultConnection=Server=postgres; port=5432; User Id=postgres;Password=postgrespw;Database=identity
+    ports:
+      - "5001:80"
+    volumes:
+      - id_data:/app/keys
+    depends_on:
+      - postgres
+di akhir tambahkan
+id_data:
+
+trus ketik
+docker compose build identity-svc
+docker compose up -d
+
+docker compose build identity-svc => jika ada perubahan kode di yml
+docker compose up -d
+atau
+docker compose up -d --build identity-svc
+
+jika error saat
+Create new Auction as Alice 
+liath di video ini (VD-81)
+VD-82
+docker compose down -v 
+docker compose up -d
+Error when reading /var/lib/rabbitmq/.erlang.cookie: eacces
+Jalankan perintah ini satu per satu di PowerShell untuk memastikan volume rabbitmq_data benar-benar terhapus (tidak ada pesan error):
+docker compose stop rabbitmq
+docker compose rm -f rabbitmq
+docker volume ls
+Lihat nama volume yang berakhiran _rabbitmq_data (misalnya carsties_rabbitmq_data), lalu hapus:
+docker volume rm carsties_rabbitmq_data
+Setelah muncul output carsties_rabbitmq_data (tanda sukses terhapus), nyalakan kembali:
+docker compose up -d rabbitmq
+
+

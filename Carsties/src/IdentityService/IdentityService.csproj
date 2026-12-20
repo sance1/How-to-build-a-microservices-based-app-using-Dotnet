@@ -7,6 +7,7 @@
 
     <NoWarn>$(NoWarn);IDE0130</NoWarn><!-- Namespace does not match folder structure -->
     <NoWarn>$(NoWarn);CA2007</NoWarn><!-- Do not directly await a Task -->
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Duende.IdentityServer.AspNetIdentity" Version="8.0.9" />
@@ -21,5 +22,10 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\.dockerignore">
+      <Link>.dockerignore</Link>
+    </Content>
   </ItemGroup>
 </Project>
